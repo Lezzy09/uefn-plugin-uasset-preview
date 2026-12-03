@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from frontend.settings import PANEL_LISTENER_PORT
+try:
+    from backend.plugin_api import PANEL_LISTENER_PORT
+except ImportError:  # app older than backend.plugin_api
+    from frontend.settings import PANEL_LISTENER_PORT
 
 PLUGIN_ID = "uasset-preview"
 PANEL_UI_HTTP_PORT = PANEL_LISTENER_PORT - 1

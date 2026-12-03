@@ -19,7 +19,10 @@ def register_tools(api: Any) -> None:
     @_tool(api, intent=_INTENT)
     def uasset_preview_info(relative_path: str) -> str:
         """Return cached/local preview metadata for a project .uasset (no auto-export)."""
-        from backend.util.json_util import tool_json
+        try:
+            from backend.plugin_api import tool_json
+        except ImportError:  # app older than backend.plugin_api
+            from backend.util.json_util import tool_json
 
         from .preview import preview_project_asset
 

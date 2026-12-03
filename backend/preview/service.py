@@ -20,13 +20,22 @@ from .paths import disk_path_to_asset_path, is_previewable_binary
 from .thumbnail import extract_embedded_thumbnail, extract_source_image
 from .widget_tree import summarize_widget_tree
 from .verse_link import find_verse_source, stem_from_relative_path
-from frontend.settings import PANEL_LISTENER_PORT
-from frontend.ui_web import project_files as pf
+try:
+    from backend.plugin_api import PANEL_LISTENER_PORT
+except ImportError:  # app older than backend.plugin_api
+    from frontend.settings import PANEL_LISTENER_PORT
+try:
+    from backend.plugin_api import project_files as pf
+except ImportError:  # app older than backend.plugin_api
+    from frontend.ui_web import project_files as pf
 
 
 def _listener_online() -> bool:
     try:
-        from backend.bridge import post_command_to_listener
+        try:
+            from backend.plugin_api import post_command_to_listener
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import post_command_to_listener
 
         res = post_command_to_listener(PANEL_LISTENER_PORT, "ping", {}, timeout=2.0)
         return str(res.get("status", "")).lower() == "ok"
@@ -36,7 +45,10 @@ def _listener_online() -> bool:
 
 def _content_root() -> str:
     try:
-        from backend.bridge import post_command_to_listener
+        try:
+            from backend.plugin_api import post_command_to_listener
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import post_command_to_listener
 
         res = post_command_to_listener(PANEL_LISTENER_PORT, "get_project_info", {}, timeout=4.0)
         root = str(res.get("content_root") or "").strip()
@@ -48,7 +60,10 @@ def _content_root() -> str:
 def _fetch_asset_class(asset_path: str) -> str:
     """One lightweight registry lookup — no export, no load of heavy assets."""
     try:
-        from backend.bridge import post_command_to_listener
+        try:
+            from backend.plugin_api import post_command_to_listener
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import post_command_to_listener
 
         res = post_command_to_listener(
             PANEL_LISTENER_PORT,
@@ -192,7 +207,10 @@ def open_asset_in_uefn(relative_path: str) -> dict[str, Any]:
         return {"ok": False, "error": "UEFN is not running — start UEFN to open assets."}
     asset_path = disk_path_to_asset_path(rel, _content_root())
     try:
-        from backend.bridge import post_command_to_listener
+        try:
+            from backend.plugin_api import post_command_to_listener
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import post_command_to_listener
 
         res = post_command_to_listener(
             PANEL_LISTENER_PORT,
@@ -264,7 +282,10 @@ def load_static_mesh_preview(relative_path: str) -> dict[str, Any]:
 
     out_dir = mesh_cache.cache_dir_for_id(cache_id, for_write=True)
     try:
-        from backend.bridge import post_command_to_listener
+        try:
+            from backend.plugin_api import post_command_to_listener
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import post_command_to_listener
 
         payload = post_command_to_listener(
             PANEL_LISTENER_PORT,
@@ -369,7 +390,10 @@ def _live_capture_preview(
 
     asset_path = disk_path_to_asset_path(rel, _content_root())
     try:
-        from backend.bridge import post_command_to_listener
+        try:
+            from backend.plugin_api import post_command_to_listener
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import post_command_to_listener
 
         start = post_command_to_listener(
             PANEL_LISTENER_PORT, "capture_asset_image_start", {"asset_path": asset_path}, timeout=10.0
@@ -521,7 +545,10 @@ def _load_uefn_image_preview(relative_path: str, *, expected: str) -> dict[str, 
         }
 
     try:
-        from backend.bridge import post_command_to_listener
+        try:
+            from backend.plugin_api import post_command_to_listener
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import post_command_to_listener
 
         payload = post_command_to_listener(
             PANEL_LISTENER_PORT,
@@ -597,7 +624,10 @@ def load_widget_tree(relative_path: str) -> dict[str, Any]:
         return {"ok": False, "error": "UEFN is offline — start UEFN to read the widget tree."}
     asset_path = disk_path_to_asset_path(rel, _content_root())
     try:
-        from backend.bridge import post_command_to_listener
+        try:
+            from backend.plugin_api import post_command_to_listener
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import post_command_to_listener
 
         info = post_command_to_listener(
             PANEL_LISTENER_PORT,

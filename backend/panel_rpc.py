@@ -42,7 +42,10 @@ def open_asset_in_uefn(relative_path: str = "", **_kwargs: Any) -> dict[str, Any
 
 
 def read_hex(relative_path: str = "", **_kwargs: Any) -> dict[str, Any]:
-    from frontend.ui_web.project_files import read_project_file
+    try:
+        from backend.plugin_api import read_project_file
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.ui_web.project_files import read_project_file
 
     result = read_project_file(str(relative_path or ""))
     return {
@@ -56,8 +59,14 @@ def read_hex(relative_path: str = "", **_kwargs: Any) -> dict[str, Any]:
 
 def model_media_url(relative_path: str = "", **_kwargs: Any) -> dict[str, Any]:
     """Wrap host project_file_media_url for standalone .fbx/.glb panes."""
-    from frontend.ui_web.project_files import read_project_file
-    from frontend.ui_web.project_media import build_model_media_urls, build_project_media_url
+    try:
+        from backend.plugin_api import read_project_file
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.ui_web.project_files import read_project_file
+    try:
+        from backend.plugin_api import build_model_media_urls, build_project_media_url
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.ui_web.project_media import build_model_media_urls, build_project_media_url
 
     result = read_project_file(str(relative_path or ""))
     kind = result.get("kind") or ""

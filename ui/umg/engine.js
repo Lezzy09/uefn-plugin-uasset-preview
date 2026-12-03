@@ -260,16 +260,22 @@
       n.desired = d;
     }
 
-    function alignAxis(mode, start, size, want) {
-      if (mode === "Fill") return [start, size];
-      if (mode === "Center") return [start + (size - want) / 2, want];
-      if (mode === "Right" || mode === "Bottom") return [start + size - want, want];
-      return [start, want];
+    // Slate's AlignChild (AlignmentArrangeResult.h): the child is never larger than the
+    // space left after its padding, and Center keeps the padding whole on both sides
+    // ((allotted - child) / 2 + pre - post), it does not split it.
+    function alignAxis(mode, start, allotted, want, pre, post, noClamp) {
+      pre = pre || 0; post = post || 0;
+      var inner = allotted - pre - post;
+      var child = Math.max(0, noClamp ? want : Math.min(want, inner));
+      if (mode === "Fill") return [start + pre, Math.max(0, inner)];
+      if (mode === "Center") return [start + (allotted - child) / 2 + pre - post, child];
+      if (mode === "Right" || mode === "Bottom") return [start + allotted - child - post, child];
+      return [start + pre, child];
     }
     function place(c, x, y, w, h) {
       var q = pad(c);
-      var ax = alignAxis(c.slot.h || "Fill", x + q[0], w - q[0] - q[2], c.desired[0]);
-      var ay = alignAxis(c.slot.v || "Fill", y + q[1], h - q[1] - q[3], c.desired[1]);
+      var ax = alignAxis(c.slot.h || "Fill", x, w, c.desired[0], q[0], q[2]);
+      var ay = alignAxis(c.slot.v || "Fill", y, h, c.desired[1], q[1], q[3]);
       arrange(c, ax[0], ay[0], Math.max(0, ax[1]), Math.max(0, ay[1]));
     }
 
@@ -312,15 +318,20 @@
           else if (p.stretch === "ScaleToFill") s = Math.max(w / dw, h / dh);
           else if (p.stretch !== "None") s = Math.min(w / dw, h / dh);
           if (p.direction === "DownOnly") s = Math.min(1, s); else if (p.direction === "UpOnly") s = Math.max(1, s);
-          var ax = alignAxis(c.slot.h === "Fill" ? "Center" : c.slot.h, 0, w, dw * s);
-          var ay = alignAxis(c.slot.v === "Fill" ? "Center" : c.slot.v, 0, h, dh * s);
-          arrange(c, ax[0], ay[0], dw, dh);
+          // SScaleBox::OnArrangeChildren: AlignChild with the slot's own alignment (UMG's
+          // default is Center; Fill puts the content at the top-left and gives it the whole
+          // area, divided by the scale).
+          var q = pad(c);
+          var ax = alignAxis(c.slot.h || "Center", 0, w, dw * s, q[0], q[2], true);
+          var ay = alignAxis(c.slot.v || "Center", 0, h, dh * s, q[1], q[3], true);
+          var inv = s > 0 ? 1 / s : 1;
+          arrange(c, ax[0], ay[0], c.slot.h === "Fill" ? ax[1] * inv : dw, c.slot.v === "Fill" ? ay[1] * inv : dh);
           c.layoutScale = s;
         });
       } else if (n.kind === "Border") {
         kids.forEach(function (c) {
-          var ax = alignAxis(p.h, p.pad[0], w - p.pad[0] - p.pad[2], c.desired[0]);
-          var ay = alignAxis(p.v, p.pad[1], h - p.pad[1] - p.pad[3], c.desired[1]);
+          var ax = alignAxis(p.h, 0, w, c.desired[0], p.pad[0], p.pad[2]);
+          var ay = alignAxis(p.v, 0, h, c.desired[1], p.pad[1], p.pad[3]);
           arrange(c, ax[0], ay[0], ax[1], ay[1]);
         });
       } else if (n.kind === "UserWidget") {
